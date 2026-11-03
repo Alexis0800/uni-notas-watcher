@@ -18,6 +18,13 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Los avisos de notas vuelven a traer el nombre del curso.** INTRALU
+  dejó de mostrarlo en la columna "Nombre" de la tabla de cursos (viene
+  "--", en el período actual y en los pasados) y los avisos salían con
+  "📘" solo. El nombre sigue en el JSON del horario de la misma página
+  (`let horarios = [...]`, campo `nomcur`); `parsearCursos` lo toma de ahí
+  y, si un curso no tiene horario, cae a la columna y por último al código
+  del curso, así nunca sale vacío.
 - **Los chequeos ya no se bloquean entre sí por el límite de logins de
   INTRALU.** El sitio acepta 5 intentos de login por IP y después contesta
   429 "Demasiados intentos" por ~90s. El 2026-09-29, con 4 usuarios
