@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
-const { login, fetchPublicaciones, descargarAdjunto } = require('./lib/session');
-const { decrypt } = require('./lib/crypto');
+const { fetchPublicaciones, descargarAdjunto } = require('./lib/session');
+const { abrirSesion } = require('./lib/sesion-guardada');
 const { sendTelegram, sendDocument } = require('./lib/notificaciones');
 
 const CONCURRENCY = Number(process.env.CONCURRENCY) || 15;
@@ -43,11 +43,10 @@ function mensajePublicacion(pub) {
 }
 
 async function revisarUsuario(supabase, telegramToken, encryptionKey, usuario) {
-  const { id, chat_id, codigo_uni, password_encrypted, anuncios_vistos, anuncios_seeded } = usuario;
+  const { id, chat_id, codigo_uni, anuncios_vistos, anuncios_seeded } = usuario;
 
   try {
-    const password = await decrypt(password_encrypted, encryptionKey);
-    const client = await login(codigo_uni, password);
+    const { client } = await abrirSesion(supabase, usuario, encryptionKey);
     const publicaciones = await fetchPublicaciones(client);
 
     const vistas = Array.isArray(anuncios_vistos) ? anuncios_vistos : [];

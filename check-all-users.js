@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
-const { login, fetchCursosMatriculados, fetchEvaluaciones, formatearNota, CredentialError, CaptchaError, isNetworkError } = require('./lib/session');
-const { decrypt } = require('./lib/crypto');
+const { fetchCursosMatriculados, fetchEvaluaciones, formatearNota, CredentialError, CaptchaError, SesionVencidaError, isNetworkError } = require('./lib/session');
+const { abrirSesion, olvidarSesion } = require('./lib/sesion-guardada');
 const { sendTelegram, agruparPorCurso } = require('./lib/notificaciones');
 const { markIntraluDown, markIntraluUp, isIntraluDown } = require('./lib/service-status');
 const fs = require('fs');
@@ -102,11 +102,10 @@ async function avisarUnaVez(supabase, telegramToken, usuario, texto) {
 }
 
 async function checkUser(supabase, telegramToken, encryptionKey, usuario) {
-  const { id, chat_id, codigo_uni, password_encrypted, last_grades, seeded } = usuario;
+  const { id, chat_id, codigo_uni, last_grades, seeded } = usuario;
 
   try {
-    const password = await decrypt(password_encrypted, encryptionKey);
-    const client = await login(codigo_uni, password);
+    const { client, reusada } = await abrirSesion(supabase, usuario, encryptionKey);
     const { codper, csrfToken, cursos, periodos } = await fetchCursosMatriculados(client);
 
     const currentMap = {};
@@ -190,7 +189,18 @@ async function checkUser(supabase, telegramToken, encryptionKey, usuario) {
 
     await markIntraluUp(supabase, telegramToken, process.env.ADMIN_CHAT_ID);
 
-    console.log(`✅ ${chat_id} (${codigo_uni}): ${seeded ? `${cambios.length} nota(s) nueva(s)` : 'snapshot inicial enviado'}`);
+    // Con cuántos cursos y evaluaciones se quedó, para que un "no tienes
+    // notas" se pueda explicar desde el log de Actions (¿período nuevo?
+    // ¿INTRALU dejó de mandar la fecha?) sin tener que loguearse a mano.
+    const conFecha = Object.keys(currentMap).length;
+    const antes = Object.keys(last_grades || {}).length;
+    console.log(
+      `✅ ${chat_id} (${codigo_uni}): período ${codper}, ${cursos.length} curso(s), ${conFecha} evaluación(es) con nota, ` +
+        `${seeded ? `${cambios.length} nueva(s)` : 'snapshot inicial enviado'}${reusada ? ' [sesión reusada]' : ''}`,
+    );
+    if (seeded && antes > 0 && conFecha === 0) {
+      console.error(`⚠️ ${chat_id} (${codigo_uni}): antes tenía ${antes} evaluación(es) con nota y ahora 0 — ¿cambió el período o el formato de INTRALU?`);
+    }
     return 'ok';
   } catch (err) {
     if (isNetworkError(err)) {
@@ -211,6 +221,14 @@ async function checkUser(supabase, telegramToken, encryptionKey, usuario) {
           '⏳ INTRALU no está respondiendo en este momento (a veces tarda horas en normalizarse). Te aviso apenas pueda revisar tus notas — no hace falta que hagas nada.',
         );
       }
+      return null;
+    }
+
+    if (err instanceof SesionVencidaError) {
+      // La sesión guardada pasó sesionViva() pero venció justo después. No
+      // es culpa de nadie: se descarta y la próxima corrida loguea de nuevo.
+      await olvidarSesion(supabase, id);
+      console.error(`⌛ ${chat_id} (${codigo_uni}): ${err.message}`);
       return null;
     }
 

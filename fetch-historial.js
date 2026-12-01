@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
-const { login, fetchCursosMatriculados, fetchEvaluaciones, formatearNota, CredentialError, CaptchaError, isNetworkError } = require('./lib/session');
-const { decrypt } = require('./lib/crypto');
+const { fetchCursosMatriculados, fetchEvaluaciones, formatearNota, CredentialError, CaptchaError, isNetworkError } = require('./lib/session');
+const { abrirSesion } = require('./lib/sesion-guardada');
 const { sendTelegram, agruparPorCurso, etiquetaPeriodo } = require('./lib/notificaciones');
 
 // Corrido por .github/workflows/fetch-historial.yml, disparado por
@@ -35,8 +35,7 @@ async function main() {
   }
 
   try {
-    const password = await decrypt(usuario.password_encrypted, CREDENTIALS_ENCRYPTION_KEY);
-    const client = await login(usuario.codigo_uni, password);
+    const { client } = await abrirSesion(supabase, usuario, CREDENTIALS_ENCRYPTION_KEY);
     const { csrfToken, cursos } = await fetchCursosMatriculados(client, CODPER);
 
     const cursosMeta = {};

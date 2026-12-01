@@ -12,3 +12,8 @@ test('un rechazo de credenciales no se confunde con reCAPTCHA', () => {
   assert.strictEqual(esRechazoPorCaptcha(''), false);
   assert.strictEqual(esRechazoPorCaptcha(undefined), false);
 });
+
+test('el rechazo del 2026-12-01 ("verificación de seguridad") se reconoce como reCAPTCHA', () => {
+  assert.strictEqual(esRechazoPorCaptcha('La verificación de seguridad falló, intenta nuevamente.'), true);
+  assert.strictEqual(esRechazoPorCaptcha('La verificacion de seguridad fallo'), true);
+});
