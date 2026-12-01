@@ -369,6 +369,19 @@ function agruparPorCurso(cursos: Record<string, CursoMeta>): string {
   return bloques.join('\n\n');
 }
 
+// El chequeo corre cada 5 min y solo toca updated_at cuando entra bien a
+// INTRALU. Si updated_at es más viejo que esto, los últimos chequeos
+// fallaron (el 2026-12-01 INTRALU rechazó todos los logins desde las 3 a. m.
+// y /notas seguía mostrando la hora vieja como si nada). 30 min = varios
+// chequeos seguidos fallidos, no un blip.
+const DESACTUALIZADO_MS = 30 * 60 * 1000;
+
+function avisoDesactualizado(data: { seeded: boolean; active: boolean; updated_at: string }): string {
+  if (!data.seeded || !data.active) return '';
+  if (Date.now() - new Date(data.updated_at).getTime() < DESACTUALIZADO_MS) return '';
+  return `\n\n⚠️ No pude revisar INTRALU desde esa hora (está rechazando el inicio de sesión del bot), así que esto puede no estar al día. Sigo intentando cada 5 min y te aviso si aparece algo nuevo.`;
+}
+
 function formatearFecha(iso: string): string {
   try {
     return new Intl.DateTimeFormat('es-PE', {
@@ -529,7 +542,7 @@ Deno.serve(async (req) => {
           `Activo: ${data.active ? '🟢 sí' : '🔴 no (tu contraseña parece estar mal)'}`,
           `Evaluaciones registradas: <b>${evaluaciones}</b>`,
           `Última actualización: ${formatearFecha(data.updated_at)}`,
-        ].join('\n') + aviso,
+        ].join('\n') + (aviso || avisoDesactualizado(data)),
         data.active ? undefined : botonRegistrar(),
       );
     }
@@ -545,7 +558,9 @@ Deno.serve(async (req) => {
       // no de un chequeo real, y mostrarla sería engañoso (ej. durante una
       // caída larga de INTRALU antes del primer chequeo exitoso).
       const actualizado = data.seeded ? `\n\nÚltima actualización: ${formatearFecha(data.updated_at)}` : '';
-      const aviso = await avisoIntraluCaido(chatId);
+      // Si INTRALU está caído ya lo dice avisoIntraluCaido; si no, puede que
+      // igual los chequeos estén fallando (login rechazado).
+      const aviso = (await avisoIntraluCaido(chatId)) || avisoDesactualizado(data);
       if (!bloque) {
         const mensaje = data.seeded
           ? `Todavía no tienes notas registradas.${actualizado}`

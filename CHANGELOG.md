@@ -9,6 +9,19 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Added
 
+- **Los chequeos reusan la sesión de INTRALU.** La sesión (cookies) se
+  guarda cifrada en `usuarios.sesion_encrypted` y se reusa mientras siga
+  viva, en vez de loguear cada 5 min. Cada login pasa por el reCAPTCHA y
+  gasta uno de los 5 logins por IP; ahora solo se loguea cuando la sesión
+  vence. Requiere correr el `alter table` nuevo de `supabase/schema.sql`
+  (sin la columna todo sigue funcionando como antes).
+- **El log de cada chequeo dice cuántos cursos y notas vio**
+  (`período 20262, 6 curso(s), 14 evaluación(es) con nota`) y avisa si un
+  usuario que tenía notas de pronto tiene 0.
+- **`/notas` y `/estado` avisan cuando los datos no están al día:** si el
+  último chequeo exitoso tiene más de 30 min, dicen que no se pudo revisar
+  INTRALU desde esa hora.
+
 - **Login con navegador cuando INTRALU exige el reCAPTCHA.** El reCAPTCHA
   del login es v3 (invisible, no hay casilla): la página genera el token
   sola al enviar el form. Si el login por HTTP es rechazado por reCAPTCHA,
@@ -17,6 +30,13 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   cliente axios de siempre.
 
 ### Fixed
+
+- **"La verificación de seguridad falló" ya no cuenta como contraseña
+  mala.** Desde el 2026-12-01 INTRALU contesta eso cuando rechaza el token
+  de reCAPTCHA; como no decía "captcha", sumaba strikes al usuario.
+- **Una sesión vencida ya no se lee como "0 cursos".** Si la página de
+  cursos redirige a `/login`, `fetchCursosMatriculados` falla con
+  `SesionVencidaError` en vez de devolver una lista vacía.
 
 - **Los avisos de notas vuelven a traer el nombre del curso.** INTRALU
   dejó de mostrarlo en la columna "Nombre" de la tabla de cursos (viene

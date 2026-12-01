@@ -55,6 +55,13 @@ create table if not exists usuarios (
 -- ese key ignora RLS por diseño de Supabase.
 alter table usuarios enable row level security;
 
+-- Sesión de INTRALU (cookies) cifrada con CREDENTIALS_ENCRYPTION_KEY, igual
+-- que la contraseña. Los chequeos la reusan mientras siga viva en vez de
+-- loguear cada 5 min (cada login pasa por el reCAPTCHA y por el límite de 5
+-- logins por IP) — ver lib/sesion-guardada.js. Null = loguear de nuevo.
+-- Va como ALTER para que se pueda correr solo en una base ya creada.
+alter table usuarios add column if not exists sesion_encrypted text;
+
 -- Una fila por servicio externo trackeado (hoy solo INTRALU). is_down +
 -- since permiten avisar al admin una sola vez por caída/recuperación en vez
 -- de una vez por usuario o por corrida del cron — ver lib/service-status.js.

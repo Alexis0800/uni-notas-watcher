@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
-const { login, fetchFichas, descargarFicha, CredentialError, CaptchaError, isNetworkError } = require('./lib/session');
-const { decrypt } = require('./lib/crypto');
+const { fetchFichas, descargarFicha, CredentialError, CaptchaError, isNetworkError } = require('./lib/session');
+const { abrirSesion } = require('./lib/sesion-guardada');
 const { sendTelegram, sendDocument } = require('./lib/notificaciones');
 
 // Los títulos traen tildes y espacios; Telegram muestra el filename tal
@@ -52,8 +52,7 @@ async function main() {
   }
 
   try {
-    const password = await decrypt(usuario.password_encrypted, CREDENTIALS_ENCRYPTION_KEY);
-    const client = await login(usuario.codigo_uni, password);
+    const { client } = await abrirSesion(supabase, usuario, CREDENTIALS_ENCRYPTION_KEY);
     const fichas = await fetchFichas(client);
     const ficha = fichas.find((f) => f.url.endsWith(`/${FICHA_ID}`));
 
