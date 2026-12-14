@@ -4,3 +4,4 @@ node_modules/
 last-grade.json
 supabase/.temp/
 .superpowers/
+demo/output/

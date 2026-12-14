@@ -1,0 +1,26 @@
+# Dependencias de uni-notas-watcher
+#
+# Este proyecto está escrito en Node.js (no en Python), así que las
+# dependencias reales se instalan con pnpm desde package.json, con versiones
+# exactas fijadas en pnpm-lock.yaml:
+#
+#     corepack enable
+#     pnpm install
+#
+# Requisitos de entorno:
+#   - Node.js >= 22
+#   - pnpm 11 (lo activa Corepack automáticamente)
+#   - Google Chrome o Chromium (solo para el login con reCAPTCHA en el modo real;
+#     la demo con datos de ejemplo no lo necesita)
+#
+# Paquetes de Node (package.json):
+#   @supabase/supabase-js ^2.110.6   base de datos (Supabase Postgres)
+#   axios ^1.7.9                     cliente HTTP para INTRALU y Telegram
+#   axios-cookiejar-support ^5.0.5   cookies de sesión
+#   tough-cookie ^5.0.0              cookies de sesión
+#   cheerio ^1.0.0                   parseo del HTML de INTRALU
+#   dotenv ^16.4.7                   variables de entorno (.env)
+#   playwright-core ~1.63.0          Chrome headless para el reCAPTCHA v3
+#
+# No hay paquetes de Python que instalar: `pip install -r requirements.txt`
+# no instala nada.

@@ -1,0 +1,20 @@
+<!-- Datos de ejemplo (dummy). Recorte con la MISMA estructura que la página
+     real /informacion-academica/cursos de INTRALU, pero con cursos, secciones
+     y docentes inventados. No contiene datos de ningún alumno real. -->
+<meta name="csrf-token" content="token-de-ejemplo">
+<select id="cb-periodos">
+  <option value="20262" selected>2026-2</option>
+  <option value="20261">2026-1</option>
+</select>
+<table><thead><tr><th>Curso</th><th>Nombre</th><th></th></tr></thead><tbody>
+<tr><td>DM101 -A </td><td>--</td><td><button class="btn-ver-curso" data-codper='20262' data-codcur='DM101' data-seccion='A'></button></td></tr>
+<tr><td>DM202 -B </td><td>--</td><td><button class="btn-ver-curso" data-codper='20262' data-codcur='DM202' data-seccion='B'></button></td></tr>
+<tr><td>DM303 -A </td><td>--</td><td><button class="btn-ver-curso" data-codper='20262' data-codcur='DM303' data-seccion='A'></button></td></tr>
+</tbody></table>
+<script>
+  let horarios = [
+    {"codcur":"DM101","seccion":"A","nomcur":"CALCULO DE EJEMPLO-","nomdoc":"DOCENTE FICTICIO UNO"},
+    {"codcur":"DM202","seccion":"B","nomcur":"PROGRAMACION DE EJEMPLO-","nomdoc":"DOCENTE FICTICIO DOS"},
+    {"codcur":"DM303","seccion":"A","nomcur":"FISICA DE EJEMPLO-","nomdoc":"DOCENTE FICTICIO TRES"}
+  ];
+</script>
