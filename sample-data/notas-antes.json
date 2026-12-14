@@ -1,0 +1,130 @@
+{
+  "_comentario": "Datos de ejemplo (dummy) con la misma forma que la respuesta JSON real de POST /informacion-academica/cursos/notas, por curso (clave CODCUR-SECCION). Notas inventadas.",
+  "DM101-A": {
+    "data": [
+      {
+        "camnot": 1,
+        "descripcion": "PRACTICA 1",
+        "nota": 14,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-09-10"
+      },
+      {
+        "camnot": 2,
+        "descripcion": "PRACTICA 2",
+        "nota": 9,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-10-01"
+      },
+      {
+        "camnot": 3,
+        "descripcion": "PRACTICA 3",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": null
+      },
+      {
+        "camnot": 13,
+        "descripcion": "EXAMEN PARCIAL",
+        "nota": 12,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-10-20"
+      },
+      {
+        "camnot": 14,
+        "descripcion": "EXAMEN FINAL",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": null
+      },
+      {
+        "camnot": 15,
+        "descripcion": "EXAMEN SUSTITUTORIO",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": null
+      }
+    ],
+    "formulas": {
+      "practicas": "(N1 + N2 + N3 - MIN(N1,N2,N3))/2",
+      "final": "(EP + EF + PP)/3"
+    },
+    "promedios": {
+      "promedio_practicas": null,
+      "promedio_final": null
+    }
+  },
+  "DM202-B": {
+    "data": [
+      {
+        "camnot": 1,
+        "descripcion": "PRACTICA 1",
+        "nota": 17,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-09-12"
+      },
+      {
+        "camnot": 2,
+        "descripcion": "PRACTICA 2",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-10-03"
+      },
+      {
+        "camnot": 13,
+        "descripcion": "EXAMEN PARCIAL",
+        "nota": 15,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-10-22"
+      },
+      {
+        "camnot": 14,
+        "descripcion": "EXAMEN FINAL",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": null
+      }
+    ],
+    "formulas": {
+      "practicas": "(N1 + N2)/2",
+      "final": "(EP + EF + PP)/3"
+    },
+    "promedios": {
+      "promedio_practicas": null,
+      "promedio_final": null
+    }
+  },
+  "DM303-A": {
+    "data": [
+      {
+        "camnot": 1,
+        "descripcion": "LABORATORIO 1",
+        "nota": 11,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-09-15"
+      },
+      {
+        "camnot": 13,
+        "descripcion": "EXAMEN PARCIAL",
+        "nota": 8,
+        "flgnot": 0,
+        "fecha_registro_acta": "2026-10-21"
+      },
+      {
+        "camnot": 14,
+        "descripcion": "EXAMEN FINAL",
+        "nota": null,
+        "flgnot": 0,
+        "fecha_registro_acta": null
+      }
+    ],
+    "formulas": {
+      "practicas": null,
+      "final": "(N1 + EP + EF)/3"
+    },
+    "promedios": {
+      "promedio_practicas": null,
+      "promedio_final": null
+    }
+  }
+}
