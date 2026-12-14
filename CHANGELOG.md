@@ -12,7 +12,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Modo demo sin credenciales (`pnpm run demo`).** Corre el mismo código de
   scraping, detección de notas nuevas y avisos contra datos de ejemplo
   inventados en `sample-data/`, y escribe un reporte CSV. Más la
-  presentación del proyecto final en `presentacion/` y `requirements.txt`.
+  presentación del proyecto final en `presentation/` y `requirements.txt`.
 - **Los chequeos reusan la sesión de INTRALU.** La sesión (cookies) se
   guarda cifrada en `usuarios.sesion_encrypted` y se reusa mientras siga
   viva, en vez de loguear cada 5 min. Cada login pasa por el reCAPTCHA y

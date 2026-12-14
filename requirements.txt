@@ -1,26 +1,26 @@
-# Dependencias de uni-notas-watcher
+# Dependencies of uni-notas-watcher
 #
-# Este proyecto está escrito en Node.js (no en Python), así que las
-# dependencias reales se instalan con pnpm desde package.json, con versiones
-# exactas fijadas en pnpm-lock.yaml:
+# This project is written in Node.js (not Python), so the actual
+# dependencies are installed with pnpm from package.json, with exact
+# versions pinned in pnpm-lock.yaml:
 #
 #     corepack enable
 #     pnpm install
 #
-# Requisitos de entorno:
+# Environment requirements:
 #   - Node.js >= 22
-#   - pnpm 11 (lo activa Corepack automáticamente)
-#   - Google Chrome o Chromium (solo para el login con reCAPTCHA en el modo real;
-#     la demo con datos de ejemplo no lo necesita)
+#   - pnpm 11 (Corepack enables it automatically)
+#   - Google Chrome or Chromium (only for the reCAPTCHA login in real mode;
+#     the demo with sample data does not need it)
 #
-# Paquetes de Node (package.json):
-#   @supabase/supabase-js ^2.110.6   base de datos (Supabase Postgres)
-#   axios ^1.7.9                     cliente HTTP para INTRALU y Telegram
-#   axios-cookiejar-support ^5.0.5   cookies de sesión
-#   tough-cookie ^5.0.0              cookies de sesión
-#   cheerio ^1.0.0                   parseo del HTML de INTRALU
-#   dotenv ^16.4.7                   variables de entorno (.env)
-#   playwright-core ~1.63.0          Chrome headless para el reCAPTCHA v3
+# Node packages (package.json):
+#   @supabase/supabase-js ^2.110.6   database (Supabase Postgres)
+#   axios ^1.7.9                     HTTP client for INTRALU and Telegram
+#   axios-cookiejar-support ^5.0.5   session cookies
+#   tough-cookie ^5.0.0              session cookies
+#   cheerio ^1.0.0                   parsing INTRALU's HTML
+#   dotenv ^16.4.7                   environment variables (.env)
+#   playwright-core ~1.63.0          headless Chrome for reCAPTCHA v3
 #
-# No hay paquetes de Python que instalar: `pip install -r requirements.txt`
-# no instala nada.
+# There are no Python packages to install: `pip install -r requirements.txt`
+# installs nothing.

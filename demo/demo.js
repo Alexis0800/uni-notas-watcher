@@ -1,17 +1,21 @@
-// Demo offline del watcher: corre el MISMO código de scraping, detección de
-// notas nuevas y formato de avisos que usa check-all-users.js, pero contra
-// los datos de ejemplo de sample-data/ en vez de INTRALU real. No necesita
-// credenciales, Supabase ni Telegram.
+// Offline demo of the watcher: runs the SAME scraping, new-grade detection
+// and alert formatting code used by check-all-users.js, but against the
+// sample data in sample-data/ instead of the real INTRALU site. It needs no
+// credentials, no Supabase and no Telegram.
 //
-//   pnpm run demo                 → simula dos chequeos y muestra los avisos
-//   pnpm run demo -- --telegram   → además manda los avisos a Telegram
-//                                   (requiere TELEGRAM_TOKEN y CHAT_ID en .env)
+//   pnpm run demo                 → simulates two checks and prints the alerts
+//   pnpm run demo -- --telegram   → also sends the alerts to Telegram
+//                                   (needs TELEGRAM_TOKEN and CHAT_ID in .env)
 //
-// Qué pasa en la demo:
-//   1. Chequeo inicial con sample-data/notas-antes.json → snapshot de notas.
-//   2. Chequeo siguiente con sample-data/notas-despues.json → solo avisa lo
-//      que cambió (notas nuevas, nota anulada "0A", etc.).
-//   3. Escribe un reporte CSV en demo/output/reporte-notas.csv.
+// What the demo does:
+//   1. First check with sample-data/grades-before.json → grade snapshot.
+//   2. Next check with sample-data/grades-after.json → alerts only what
+//      changed (new grades, an annulled "0A" grade, etc.).
+//   3. Writes a CSV report to demo/output/grades-report.csv.
+//
+// The real bot talks to students in Spanish (lib/notificaciones.js). The
+// console shows an English translation of each alert; with --telegram the
+// original Spanish message is what gets sent.
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -21,36 +25,36 @@ const { agruparPorCurso, sendTelegram } = require('../lib/notificaciones');
 const DATA_DIR = path.join(__dirname, '..', 'sample-data');
 const OUT_DIR = path.join(__dirname, 'output');
 
-// Cliente HTTP falso: responde lo mismo que respondería INTRALU, pero desde
-// los archivos de ejemplo. fetchCursosMatriculados usa .get y
-// fetchEvaluaciones usa .post, igual que con el cliente axios real.
-function clienteFalso(notasPorCurso) {
+// Fake HTTP client: answers what INTRALU would answer, but from the sample
+// files. fetchCursosMatriculados calls .get and fetchEvaluaciones calls
+// .post, just like with the real axios client.
+function fakeClient(gradesByCourse) {
   return {
     async get() {
-      return { data: fs.readFileSync(path.join(DATA_DIR, 'cursos.html'), 'utf8'), request: { res: { responseUrl: '' } } };
+      return { data: fs.readFileSync(path.join(DATA_DIR, 'courses.html'), 'utf8'), request: { res: { responseUrl: '' } } };
     },
     async post(_url, params) {
-      const clave = `${params.get('codcur')}-${params.get('seccion')}`;
-      return { data: notasPorCurso[clave] || { data: [] } };
+      const key = `${params.get('codcur')}-${params.get('seccion')}`;
+      return { data: gradesByCourse[key] || { data: [] } };
     },
   };
 }
 
-// Misma lógica que checkUser() en check-all-users.js: arma el mapa de
-// evaluaciones con fecha de registro y la metadata de cada curso.
-async function chequear(client) {
+// Same logic as checkUser() in check-all-users.js: builds the map of
+// assessments that have a registration date, plus each course's metadata.
+async function check(client) {
   const { codper, csrfToken, cursos } = await fetchCursosMatriculados(client);
   const currentMap = {};
-  const cursosMeta = {};
-  for (const curso of cursos) {
-    const { evaluaciones, formulas, promedios } = await fetchEvaluaciones(client, csrfToken, { codper, ...curso });
-    const cursoKey = `${curso.codcur}-${curso.seccion}`;
-    cursosMeta[cursoKey] = { nombre: curso.nombre, formulas, promedios };
+  const coursesMeta = {};
+  for (const course of cursos) {
+    const { evaluaciones, formulas, promedios } = await fetchEvaluaciones(client, csrfToken, { codper, ...course });
+    const courseKey = `${course.codcur}-${course.seccion}`;
+    coursesMeta[courseKey] = { nombre: course.nombre, formulas, promedios };
     for (const ev of evaluaciones) {
       if (!ev.fecha) continue;
-      currentMap[`${codper}:${cursoKey}:${ev.camnot}`] = {
-        cursoKey,
-        curso: curso.nombre,
+      currentMap[`${codper}:${courseKey}:${ev.camnot}`] = {
+        cursoKey: courseKey,
+        curso: course.nombre,
         descripcion: ev.descripcion,
         nota: ev.nota,
         anulada: ev.anulada,
@@ -59,58 +63,65 @@ async function chequear(client) {
       };
     }
   }
-  return { codper, cursos, currentMap, cursosMeta };
+  return { codper, courses: cursos, currentMap, coursesMeta };
 }
 
-function diferencias(previousMap, currentMap) {
-  return Object.values(
-    Object.fromEntries(Object.entries(currentMap).filter(([k, ev]) => !previousMap[k] || previousMap[k].valor !== ev.valor)),
-  );
+function changes(previousMap, currentMap) {
+  return Object.entries(currentMap)
+    .filter(([k, ev]) => !previousMap[k] || previousMap[k].valor !== ev.valor)
+    .map(([, ev]) => ev);
 }
 
-// Los avisos usan HTML de Telegram (<b>); en la consola se ven sin etiquetas.
-const sinHtml = (s) => s.replace(/<\/?b>/g, '');
+// Alerts use Telegram HTML (<b>); the console shows them without tags and
+// translated to English.
+const TRANSLATIONS = [
+  ['📋 Estas son tus notas actuales en INTRALU:', '📋 These are your current grades in INTRALU:'],
+  ['🎓 Nueva(s) nota(s) en INTRALU:', '🎓 New grade(s) in INTRALU:'],
+  ['PP (prácticas)', 'Quiz average'],
+  ['Promedio del curso', 'Course average'],
+];
+const forConsole = (s) => TRANSLATIONS.reduce((t, [es, en]) => t.split(es).join(en), s.replace(/<\/?b>/g, ''));
 
-function csv(currentMap, cursosMeta) {
-  const filas = [['curso', 'evaluacion', 'nota', 'fecha_registro', 'promedio_curso']];
+function csv(currentMap, coursesMeta) {
+  const rows = [['course', 'assessment', 'grade', 'registered_on', 'course_average']];
   for (const ev of Object.values(currentMap)) {
-    filas.push([ev.curso, ev.descripcion, ev.valor, ev.fecha, cursosMeta[ev.cursoKey]?.promedios?.promedio_final ?? '']);
+    rows.push([ev.curso, ev.descripcion, ev.valor, ev.fecha, coursesMeta[ev.cursoKey]?.promedios?.promedio_final ?? '']);
   }
-  return filas.map((f) => f.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
+  return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
 }
 
 async function main() {
-  const conTelegram = process.argv.includes('--telegram');
-  const leer = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
-  const enviar = async (texto) => {
-    console.log(sinHtml(texto));
-    if (conTelegram) await sendTelegram(process.env.TELEGRAM_TOKEN, process.env.CHAT_ID, texto);
+  const withTelegram = process.argv.includes('--telegram');
+  const load = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
+  const send = async (text) => {
+    console.log(forConsole(text));
+    if (withTelegram) await sendTelegram(process.env.TELEGRAM_TOKEN, process.env.CHAT_ID, text);
   };
-  if (conTelegram && !(process.env.TELEGRAM_TOKEN && process.env.CHAT_ID)) {
-    throw new Error('--telegram necesita TELEGRAM_TOKEN y CHAT_ID en .env');
+  if (withTelegram && !(process.env.TELEGRAM_TOKEN && process.env.CHAT_ID)) {
+    throw new Error('--telegram needs TELEGRAM_TOKEN and CHAT_ID in .env');
   }
 
-  console.log('=== Chequeo 1: primer registro (snapshot) ===\n');
-  const primero = await chequear(clienteFalso(leer('notas-antes.json')));
-  await enviar(`📋 Estas son tus notas actuales en INTRALU:\n\n${agruparPorCurso(Object.values(primero.currentMap), primero.cursosMeta)}`);
+  console.log('=== Check 1: student just registered (snapshot) ===\n');
+  const first = await check(fakeClient(load('grades-before.json')));
+  await send(`📋 Estas son tus notas actuales en INTRALU:\n\n${agruparPorCurso(Object.values(first.currentMap), first.coursesMeta)}`);
 
-  console.log('\n=== Chequeo 2: 5 minutos después ===\n');
-  const segundo = await chequear(clienteFalso(leer('notas-despues.json')));
-  const cambios = diferencias(primero.currentMap, segundo.currentMap);
-  if (cambios.length > 0) {
-    await enviar(`🎓 Nueva(s) nota(s) en INTRALU:\n\n${agruparPorCurso(cambios, segundo.cursosMeta)}`);
+  console.log('\n=== Check 2: 5 minutes later ===\n');
+  const second = await check(fakeClient(load('grades-after.json')));
+  const diff = changes(first.currentMap, second.currentMap);
+  if (diff.length > 0) {
+    await send(`🎓 Nueva(s) nota(s) en INTRALU:\n\n${agruparPorCurso(diff, second.coursesMeta)}`);
   } else {
-    console.log('(sin cambios, no se manda aviso)');
+    console.log('(no changes, no alert sent)');
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const salida = path.join(OUT_DIR, 'reporte-notas.csv');
-  fs.writeFileSync(salida, csv(segundo.currentMap, segundo.cursosMeta));
+  const outFile = path.join(OUT_DIR, 'grades-report.csv');
+  fs.writeFileSync(outFile, csv(second.currentMap, second.coursesMeta));
   console.log(
-    `\nResumen: período ${segundo.codper}, ${segundo.cursos.length} curso(s), ` +
-      `${Object.keys(segundo.currentMap).length} evaluación(es) con nota, ${cambios.length} nueva(s).`,
+    `\nSummary: term ${second.codper}, ${second.courses.length} course(s), ` +
+      `${Object.keys(second.currentMap).length} graded assessment(s), ${diff.length} new.`,
   );
-  console.log(`Reporte CSV: ${path.relative(process.cwd(), salida)}`);
+  console.log(`CSV report: ${path.relative(process.cwd(), outFile)}`);
 }
 
 main().catch((err) => {
