@@ -1,219 +1,223 @@
 # uni-notas-watcher
 
-Bot de Telegram multiusuario que revisa [INTRALU](https://alumnos.uni.edu.pe)
-(el intranet de alumnos de la Universidad Nacional de Ingeniería, Perú) y
-avisa automáticamente cuando aparece una nota nueva — por evaluación
-(Práctica 1, Examen Parcial, Examen Final, etc.), no solo la nota final del
-curso. También permite ver todas las notas registradas agrupadas por curso
-(con el promedio de cada curso ya calculado, sin sacar la cuenta a mano) y
-simular con cuánto se aprueba cada curso antes de que salgan las notas
-que faltan.
+> 🇵🇪 Versión en español: [`README.es.md`](README.es.md)
 
-**Bot en producción:** [@OrceBotV2_bot](https://t.me/OrceBotV2_bot)
+A multi-user Telegram bot that monitors [INTRALU](https://alumnos.uni.edu.pe)
+(the student portal of the National University of Engineering, Peru) and
+automatically notifies students when a new grade is posted, per assessment
+(Quiz 1, Midterm, Final Exam, etc.), not only the final course grade. It
+also lists every recorded grade grouped by course (with each course average
+already computed) and simulates what score is needed to pass a course
+before the remaining grades are released.
 
-> **Proyecto final del curso.** Herramienta desarrollada con un agente de
-> programación basado en LLM (**Claude Code**) para automatizar una tarea
-> diaria real: revisar a mano el intranet de la universidad cada vez que se
-> espera una nota. Tema elegido: *web scraping y notificaciones*.
-> Presentación: [`presentacion/uni-notas-watcher.pptx`](presentacion/uni-notas-watcher.pptx)
-> ([PDF](presentacion/uni-notas-watcher.pdf)).
+**Bot in production:** [@OrceBotV2_bot](https://t.me/OrceBotV2_bot)
+(the bot talks to students in Spanish, since it serves a Peruvian university).
 
-## Objetivo
+> **Final course project.** A tool built with an LLM-based coding agent
+> (**Claude Code**) to automate a real daily task: manually checking the
+> university portal every time a grade is expected. Topic: *web scraping
+> and notifications*.
+> Presentation: [`presentation/uni-notas-watcher.pptx`](presentation/uni-notas-watcher.pptx)
+> ([PDF](presentation/uni-notas-watcher.pdf)).
 
-Antes de este bot, saber si salió una nota significaba entrar a INTRALU,
-pasar el login con reCAPTCHA, abrir curso por curso y sacar la cuenta del
-promedio a mano, varias veces al día en semana de exámenes. El objetivo es
-automatizar todo eso: revisar INTRALU cada 5 minutos por cada alumno
-registrado y avisar por Telegram solo cuando hay algo nuevo.
+## Objective
 
-## Funciones principales
+Before this bot, finding out whether a grade was out meant logging in to
+INTRALU, getting through a reCAPTCHA-protected login, opening every course
+one by one and computing the average by hand, several times a day during
+exam weeks. The goal is to automate all of that: check INTRALU every 5
+minutes for every registered student and send a Telegram message only when
+something changed.
 
-- **Aviso de notas nuevas por evaluación** (Práctica 1, Examen Parcial,
-  Examen Final...), no solo la nota final del curso, con 🟢/🔴 según si
-  aprueba (≥ 10), `NSP` (no se presentó) y `0A` (anulada).
-- **Promedio de cada curso** tal como lo calcula INTRALU, sin sacar la
-  cuenta a mano.
-- **Simulador** (`/simular`): con cuánto se aprueba un curso según las
-  fórmulas reales del curso y las notas que faltan.
-- **Ciclos pasados** (`/ciclos`), **descarga de fichas en PDF** (`/fichas`)
-  y **avisos de anuncios nuevos** (`/avisos`).
-- **Multiusuario y seguro:** contraseñas cifradas con AES-GCM, registro por
-  Mini App de Telegram (la contraseña nunca va como mensaje de chat).
-- **Robusto frente al sitio:** reCAPTCHA v3 resuelto con Chrome headless,
-  límite de 5 logins por IP respetado, reuso de sesión, aviso cuando
-  INTRALU se cae y cuando vuelve.
+## Key features
 
-## Probarlo en 1 minuto (modo demo, sin credenciales)
+- **New-grade alerts per assessment** (Quiz 1, Midterm, Final Exam...),
+  not just the final course grade, marked 🟢/🔴 for pass/fail (≥ 10 out of
+  20), `NSP` (did not attend) and `0A` (annulled).
+- **Course averages** exactly as INTRALU computes them, no manual math.
+- **Grade simulator** (`/simular`): what you need to pass a course, using
+  the course's real grading formulas and the grades still missing.
+- **Past terms** (`/ciclos`), **PDF certificate downloads** (`/fichas`) and
+  **alerts for new announcements** (`/avisos`).
+- **Multi-user and secure:** passwords encrypted with AES-256-GCM;
+  registration through a Telegram Mini App, so the password is never sent
+  as a chat message.
+- **Resilient to the website:** invisible reCAPTCHA v3 handled with headless
+  Chrome, the 5-logins-per-IP limit respected, session reuse, and alerts
+  when INTRALU goes down and comes back.
 
-La carpeta [`sample-data/`](sample-data/) tiene datos de ejemplo
-**inventados** (cursos, docentes y notas ficticias) con exactamente la
-misma estructura que devuelve INTRALU. El modo demo corre el **mismo
-código real** de scraping (`lib/session.js`), detección de notas nuevas y
-formato de avisos (`lib/notificaciones.js`) contra esos archivos, sin
-tocar INTRALU, Supabase ni Telegram.
+## Try it in 1 minute (demo mode, no credentials)
+
+The [`sample-data/`](sample-data/) folder contains **made-up** sample data
+(fictional courses, instructors and grades) with exactly the same structure
+INTRALU returns. Demo mode runs the **same production code** for scraping
+(`lib/session.js`), new-grade detection and alert formatting
+(`lib/notificaciones.js`) against those files, without touching INTRALU,
+Supabase or Telegram.
 
 ```bash
-# Requisitos: Node.js 22 o superior
-corepack enable          # activa pnpm (viene con Node)
-pnpm install             # instala dependencias (ver package.json)
-pnpm run demo            # simula dos chequeos y muestra los avisos
-pnpm test                # 43 tests unitarios (node:test)
+# Requirements: Node.js 22 or later
+corepack enable          # enables pnpm (ships with Node)
+pnpm install             # installs dependencies (see package.json)
+pnpm run demo            # simulates two checks and prints the alerts
+pnpm test                # 43 unit tests (node:test)
 ```
 
-Qué hace la demo:
+What the demo does:
 
-1. **Chequeo 1** con `sample-data/notas-antes.json`: manda el snapshot de
-   notas actuales (lo que recibe un alumno al registrarse).
-2. **Chequeo 2** con `sample-data/notas-despues.json`: compara contra el
-   chequeo anterior y avisa **solo lo que cambió** (notas nuevas, una nota
-   anulada, promedios actualizados).
-3. Escribe un reporte en `demo/output/reporte-notas.csv`.
+1. **Check 1** with `sample-data/grades-before.json`: sends the snapshot of
+   current grades (what a student receives right after registering).
+2. **Check 2** with `sample-data/grades-after.json`: compares against the
+   previous check and alerts **only what changed** (new grades, an annulled
+   grade, updated averages).
+3. Writes a report to `demo/output/grades-report.csv`.
 
-Salida real de `pnpm run demo`:
+Actual output of `pnpm run demo` (the real bot writes to students in
+Spanish; the demo prints an English translation of each alert):
 
-![Salida de la demo](docs/img/demo-terminal.png)
+![Demo output](docs/img/demo-terminal.png)
 
-Opcional: `pnpm run demo -- --telegram` manda esos mismos avisos a tu
-Telegram si pones `TELEGRAM_TOKEN` y `CHAT_ID` en `.env`
-(copia de [`.env.example`](.env.example)).
+Optional: `pnpm run demo -- --telegram` also sends those alerts (in their
+original Spanish) to your Telegram if you set `TELEGRAM_TOKEN` and `CHAT_ID` in `.env`
+(copy [`.env.example`](.env.example)).
 
-## Instalación completa y comandos
+## Full setup and commands
 
-Para correr el sistema real (contra INTRALU, con Supabase y GitHub
-Actions) seguí [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Resumen:
+To run the real system (against INTRALU, with Supabase and GitHub Actions)
+follow [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Summary:
 
 ```bash
 pnpm install
-cp .env.example .env     # completa tus propias credenciales
-pnpm run test-login      # login de diagnóstico contra INTRALU con tu usuario
-pnpm run check-all       # chequeo completo de todos los usuarios activos
+cp .env.example .env     # fill in your own credentials
+pnpm run test-login      # diagnostic login against INTRALU with your account
+pnpm run check-all       # full check of every active user
 ```
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `pnpm run demo` | Demo offline con datos de ejemplo |
-| `pnpm test` | Tests unitarios |
-| `pnpm run test-login` | Prueba el login y el scraping con tu usuario |
-| `pnpm run check-all` | Chequeo periódico (lo corre GitHub Actions cada 5 min) |
-| `pnpm run fetch-historial` | Notas de un ciclo pasado (`/ciclos`) |
-| `pnpm run fetch-fichas` | Descarga una ficha en PDF (`/fichas`) |
-| `pnpm run check-anuncios` | Revisa anuncios nuevos de INTRALU |
+| `pnpm run demo` | Offline demo with sample data |
+| `pnpm test` | Unit tests |
+| `pnpm run test-login` | Tests login and scraping with your account |
+| `pnpm run check-all` | Periodic check (GitHub Actions runs it every 5 min) |
+| `pnpm run fetch-historial` | Grades from a past term (`/ciclos`) |
+| `pnpm run fetch-fichas` | Downloads a certificate as PDF (`/fichas`) |
+| `pnpm run check-anuncios` | Checks for new INTRALU announcements |
 
-**Dependencias:** el proyecto es Node.js, así que sus paquetes se instalan
-desde [`package.json`](package.json) (versiones fijadas en
-`pnpm-lock.yaml`). [`requirements.txt`](requirements.txt) lista esas mismas
-dependencias y los requisitos de entorno (Node 22+, pnpm, Chrome).
+**Dependencies:** this is a Node.js project, so packages are installed from
+[`package.json`](package.json) (exact versions pinned in `pnpm-lock.yaml`).
+[`requirements.txt`](requirements.txt) lists the same dependencies plus the
+environment requirements (Node 22+, pnpm, Chrome).
 
-## Para usarlo (si eres estudiante UNI)
+## Using the bot (for UNI students)
 
-1. Abre el chat con [@OrceBotV2_bot](https://t.me/OrceBotV2_bot) en Telegram.
-2. Toca `/start` y luego el botón **📝 Registrarme** — se abre un
-   formulario dentro de Telegram, sin escribir tu contraseña como
-   mensaje de texto en el chat.
-3. En cuanto te registres, reviso tus notas casi al toque y te mando tu
-   estado actual. Desde ahí, cada 5 minutos te aviso si hay algo nuevo.
-   Usa `/notas` para ver todo lo registrado hasta ahora, o `/simular`
-   para calcular con cuánto necesitas aprobar un curso.
+1. Open [@OrceBotV2_bot](https://t.me/OrceBotV2_bot) in Telegram.
+2. Tap `/start` and then the **📝 Registrarme** button: a form opens inside
+   Telegram, so you never type your password as a chat message.
+3. Right after you register, the bot checks your grades and sends your
+   current status. From then on it alerts you every 5 minutes if something
+   is new. Use `/notas` to see everything recorded so far, or `/simular`
+   to compute what you need to pass a course.
 
-## Comandos del bot
+## Bot commands
 
-- `/registrar` — abre el formulario de registro (o `/registrar CODIGO CONTRASEÑA` por texto)
-- `/notas` — todas tus notas registradas, agrupadas por curso, con 🟢/🔴 y el promedio de cada curso
-- `/ciclos` — consulta tus notas de un ciclo anterior (bajo demanda, un período a la vez)
-- `/fichas` — lista tus fichas y constancias de INTRALU y descarga la que elijas como PDF
-- `/avisos` — activa o desactiva los avisos de anuncios nuevos de INTRALU
-- `/simular` — elige un curso y simula tu nota final con lo que falta
-- `/estado` — si estás activo y cuándo se revisó por última vez
-- `/baja` — borra tu registro y tu contraseña
-- `/ayuda` — lista de comandos
+- `/registrar`: opens the registration form (or `/registrar CODE PASSWORD` as text)
+- `/notas`: all your recorded grades grouped by course, with 🟢/🔴 and each course average
+- `/ciclos`: grades from a previous term (on demand, one term at a time)
+- `/fichas`: lists your INTRALU records and certificates and downloads the one you pick as PDF
+- `/avisos`: turns alerts for new INTRALU announcements on or off
+- `/simular`: pick a course and simulate your final grade with what is missing
+- `/estado`: whether you are active and when you were last checked
+- `/baja`: deletes your registration and password
+- `/ayuda`: command list
 
-## Uso del LLM en el desarrollo
+## How the LLM was used during development
 
-Todo el proyecto se construyó conversando con **Claude Code** (agente de
-programación de Anthropic) en la terminal y en GitHub. El flujo de trabajo
-fue el mismo para cada función:
+The whole project was built by working with **Claude Code** (Anthropic's
+coding agent) in the terminal and on GitHub. Every feature followed the
+same workflow:
 
-1. **Diseño:** describir el problema en lenguaje natural y pedir un
-   diseño antes de escribir código. Los diseños quedaron guardados en
+1. **Design:** describe the problem in plain language and ask for a design
+   before any code. Designs are kept in
    [`docs/superpowers/specs/`](docs/superpowers/specs/).
-2. **Plan:** convertir el diseño en un plan paso a paso
+2. **Plan:** turn the design into a step-by-step plan
    ([`docs/superpowers/plans/`](docs/superpowers/plans/)).
-3. **Implementación y tests:** el agente escribe el código y los tests con
-   `node:test`, usando recortes del HTML real de INTRALU (con datos
-   inventados) como fixtures.
-4. **Depuración:** pegarle al agente el log de GitHub Actions o el mensaje
-   del bot que falló, y pedirle que encuentre la causa antes de arreglar.
+3. **Implementation and tests:** the agent writes the code and the tests
+   with `node:test`, using trimmed copies of real INTRALU HTML (with
+   made-up data) as fixtures.
+4. **Debugging:** paste the failing GitHub Actions log or bot message into
+   the agent and ask it to find the root cause before fixing anything.
 
-### Prompts principales (resumen)
+### Core prompts (summary)
 
-- *"Quiero un bot de Telegram que entre a alumnos.uni.edu.pe con mi código
-  y contraseña, revise mis notas cada 5 minutos y me avise solo cuando
-  aparece una nota nueva. Investiga cómo carga las notas el sitio (no hay
-  API oficial)."*
-- *"Hazlo multiusuario: que otros alumnos se registren desde el bot sin
-  mandar su contraseña por chat, y guarda las contraseñas cifradas."*
-- *"Agrega /simular: usa las fórmulas reales que muestra INTRALU para cada
-  curso y dime con cuánto apruebo con las notas que faltan."*
-- *"El bot desactivó a todos los usuarios en 3 minutos diciendo que su
-  contraseña estaba mal. Aquí está el log de Actions. Encuentra la causa
-  real antes de tocar código."*
-- *"Desde hoy INTRALU responde 'Por favor complete el reCAPTCHA' a todos
-  los logins. Averigua qué tipo de reCAPTCHA es y cómo pasarlo desde
+- *"I want a Telegram bot that logs in to alumnos.uni.edu.pe with my
+  student code and password, checks my grades every 5 minutes and alerts
+  me only when a new grade appears. Investigate how the site loads grades
+  (there is no official API)."*
+- *"Make it multi-user: let other students register from the bot without
+  sending their password in the chat, and store passwords encrypted."*
+- *"Add /simular: use the real formulas INTRALU shows for each course and
+  tell me what I need to pass with the grades that are missing."*
+- *"The bot deactivated every user within 3 minutes saying their password
+  was wrong. Here is the Actions log. Find the real cause before touching
+  any code."*
+- *"Since today INTRALU answers 'Please complete the reCAPTCHA' to every
+  login. Find out which kind of reCAPTCHA it is and how to get past it from
   GitHub Actions."*
-- *"¿Cuántos usuarios aguanta esto de verdad? Mídelo con corridas reales
-  de Actions, no lo estimes."*
+- *"How many users can this really handle? Measure it with real Actions
+  runs, don't estimate it."*
 
-## Proceso de resolución de problemas
+## Problem-solving process
 
-Los problemas más difíciles no fueron de código sino del sitio de
-terceros, que cambia sin avisar. Cada uno se diagnosticó con el agente a
-partir de logs reales y quedó registrado en el
-[`CHANGELOG.md`](CHANGELOG.md):
+The hardest problems were not in the code but in the third-party website,
+which changes without notice. Each one was diagnosed with the agent from
+real logs and is recorded in the [`CHANGELOG.md`](CHANGELOG.md):
 
-| Problema observado | Causa encontrada | Solución |
+| Observed symptom | Root cause | Fix |
 |---|---|---|
-| Todos los usuarios desactivados en 3 min (2026-08-17) | INTRALU rechazó todos los logins por un error propio, y el bot lo tomó como contraseña mala | Solo se desactiva tras 3 fallos **y** 48 h sin entrar; si nadie entra en una corrida es un fallo del sitio |
-| "Por favor complete el reCAPTCHA" en todos los logins | El login pasó a exigir reCAPTCHA v3 (invisible) | Si el login HTTP es rechazado, se repite con Chrome headless (`playwright-core`) y se copian las cookies |
-| Ningún usuario podía entrar con 4 usuarios activos | INTRALU permite 5 logins por IP y luego responde 429 por ~90 s | Logins de a uno, respetar `Retry-After` y reusar la sesión guardada en vez de loguear cada 5 min |
-| Avisos con "📘" sin nombre de curso | La columna "Nombre" pasó a venir como "--" | Tomar el nombre del JSON del horario (`nomcur`) con respaldo a la columna y al código |
-| "No tienes notas" sin motivo | Sesión vencida redirigía a `/login` y se leía como 0 cursos | Detectar la redirección y lanzar `SesionVencidaError` |
-| GitHub responde 401 con un token válido | El pipe de PowerShell agregaba un salto de línea al secreto | Usar `gh secret set --body` (documentado en `.env.example`) |
+| Every user deactivated within 3 min (2026-08-17) | INTRALU rejected all logins because of its own bug, and the bot read that as a wrong password | Deactivate only after 3 failures **and** 48 h without a successful login; if nobody can log in during a run, it is the site's fault |
+| "Please complete the reCAPTCHA" on every login | Login started requiring an invisible reCAPTCHA v3 | If the HTTP login is rejected, retry with headless Chrome (`playwright-core`) and copy its cookies |
+| Nobody could log in with 4 active users | INTRALU allows 5 logins per IP, then answers 429 for ~90 s | One login at a time, honor `Retry-After`, and reuse the saved session instead of logging in every 5 min |
+| Alerts showing "📘" with no course name | The "Name" column started coming back as "--" | Read the name from the schedule JSON (`nomcur`), falling back to the column and then the course code |
+| "You have no grades" for no reason | An expired session redirected to `/login` and was parsed as 0 courses | Detect the redirect and raise `SesionVencidaError` |
+| GitHub returns 401 with a valid token | The PowerShell pipe appended a newline to the secret | Use `gh secret set --body` (documented in `.env.example`) |
 
-Lección general: ante un fallo del sitio, **no confiar en el texto del
-mensaje** (la universidad lo cambia) sino en señales que no mienten, como
-el tiempo transcurrido o si algún usuario logró entrar.
+General lesson: when the site fails, **don't trust the error message text**
+(the university changes it) but signals that can't lie, such as elapsed
+time or whether any user managed to log in.
 
-## Documentación
+## Documentation
 
-| Documento | Para qué sirve |
+The in-depth docs below are written in Spanish.
+
+| Document | What it covers |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Cómo está armado el sistema, las 6 piezas, por qué cada decisión técnica |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Modelo de amenazas, cifrado, verificación de identidad, riesgos residuales |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Cómo desplegar tu propia instancia desde cero (Supabase, GitHub Pages, GitHub Actions) |
-| [`docs/GRADING-RULES.md`](docs/GRADING-RULES.md) | Cómo funciona INTRALU por dentro: fórmulas, NSP, notas anuladas, Examen Sustitutorio |
-| [`docs/SCALING.md`](docs/SCALING.md) | Cuántos usuarios soporta hoy, dónde está el cuello de botella real, qué haría falta para más |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cómo correr el proyecto localmente y contribuir cambios |
-| [`CHANGELOG.md`](CHANGELOG.md) | Historial de versiones publicadas |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the system is built, its 6 components, and why each technical decision was made |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, encryption, identity verification, residual risks |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | How to deploy your own instance from scratch (Supabase, GitHub Pages, GitHub Actions) |
+| [`docs/GRADING-RULES.md`](docs/GRADING-RULES.md) | How INTRALU works internally: formulas, NSP, annulled grades, make-up exam |
+| [`docs/SCALING.md`](docs/SCALING.md) | How many users it supports today, the real bottleneck, and what more would take |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to run the project locally and contribute |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
 ## Stack
 
-- **Scraper** (Node.js, `lib/session.js`): login a INTRALU y extracción de
-  notas por evaluación — sin API oficial, es HTML/JSON interno del sitio.
-- **Bot de Telegram + Mini Apps** (Deno, [Supabase Edge Functions](https://supabase.com/docs/guides/functions)):
-  atiende comandos y los formularios de registro/simulador.
-- **Base de datos** ([Supabase Postgres](https://supabase.com/docs/guides/database)):
-  credenciales cifradas, notas y fórmulas por usuario.
-- **Páginas de las Mini Apps** ([GitHub Pages](https://pages.github.com/),
-  carpeta `public/`): Supabase Edge Functions no puede servir HTML en el
-  plan gratis, así que los formularios viven acá y le pegan a la API por
-  `fetch`.
-- **Chequeo periódico** ([GitHub Actions](https://docs.github.com/actions),
-  `check-all-users.js`): corre cada 5 minutos (o casi al toque al
-  registrarse), revisa a los usuarios activos y notifica — ver
-  [`docs/SCALING.md`](docs/SCALING.md) para los límites reales de esto.
+- **Scraper** (Node.js, `lib/session.js`): logs in to INTRALU and extracts
+  grades per assessment. There is no official API; it uses the site's
+  internal HTML/JSON.
+- **Telegram bot + Mini Apps** (Deno, [Supabase Edge Functions](https://supabase.com/docs/guides/functions)):
+  handles commands and the registration and simulator forms.
+- **Database** ([Supabase Postgres](https://supabase.com/docs/guides/database)):
+  encrypted credentials, grades and formulas per user.
+- **Mini App pages** ([GitHub Pages](https://pages.github.com/), `public/`
+  folder): Supabase Edge Functions can't serve HTML on the free plan, so
+  the forms live here and call the API with `fetch`.
+- **Periodic check** ([GitHub Actions](https://docs.github.com/actions),
+  `check-all-users.js`): runs every 5 minutes (or right away when someone
+  registers), checks active users and sends alerts. See
+  [`docs/SCALING.md`](docs/SCALING.md) for its real limits.
 
-Diagrama completo en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Full diagram in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Licencia
+## License
 
-[MIT](LICENSE) — usa, copia y modifica libremente, sin garantía.
+[MIT](LICENSE): use, copy and modify freely, without warranty.

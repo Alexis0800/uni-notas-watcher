@@ -1,45 +1,45 @@
 {
-  "_comentario": "Datos de ejemplo (dummy) con la misma forma que la respuesta JSON real de POST /informacion-academica/cursos/notas, por curso (clave CODCUR-SECCION). Notas inventadas.",
+  "_comment": "Sample (dummy) data shaped exactly like the real JSON response of POST /informacion-academica/cursos/notas, one entry per course (key COURSECODE-SECTION). Field names are INTRALU's own (Spanish). All grades are made up.",
   "DM101-A": {
     "data": [
       {
         "camnot": 1,
-        "descripcion": "PRACTICA 1",
+        "descripcion": "QUIZ 1",
         "nota": 14,
         "flgnot": 0,
         "fecha_registro_acta": "2026-09-10"
       },
       {
         "camnot": 2,
-        "descripcion": "PRACTICA 2",
+        "descripcion": "QUIZ 2",
         "nota": 9,
         "flgnot": 0,
         "fecha_registro_acta": "2026-10-01"
       },
       {
         "camnot": 3,
-        "descripcion": "PRACTICA 3",
+        "descripcion": "QUIZ 3",
         "nota": 16,
         "flgnot": 0,
         "fecha_registro_acta": "2026-11-05"
       },
       {
         "camnot": 13,
-        "descripcion": "EXAMEN PARCIAL",
+        "descripcion": "MIDTERM EXAM",
         "nota": 12,
         "flgnot": 0,
         "fecha_registro_acta": "2026-10-20"
       },
       {
         "camnot": 14,
-        "descripcion": "EXAMEN FINAL",
+        "descripcion": "FINAL EXAM",
         "nota": 13,
         "flgnot": 0,
         "fecha_registro_acta": "2026-12-10"
       },
       {
         "camnot": 15,
-        "descripcion": "EXAMEN SUSTITUTORIO",
+        "descripcion": "MAKE-UP EXAM",
         "nota": null,
         "flgnot": 0,
         "fecha_registro_acta": null
@@ -58,28 +58,28 @@
     "data": [
       {
         "camnot": 1,
-        "descripcion": "PRACTICA 1",
+        "descripcion": "QUIZ 1",
         "nota": 17,
         "flgnot": 0,
         "fecha_registro_acta": "2026-09-12"
       },
       {
         "camnot": 2,
-        "descripcion": "PRACTICA 2",
+        "descripcion": "QUIZ 2",
         "nota": null,
         "flgnot": 0,
         "fecha_registro_acta": "2026-10-03"
       },
       {
         "camnot": 13,
-        "descripcion": "EXAMEN PARCIAL",
+        "descripcion": "MIDTERM EXAM",
         "nota": 15,
         "flgnot": 0,
         "fecha_registro_acta": "2026-10-22"
       },
       {
         "camnot": 14,
-        "descripcion": "EXAMEN FINAL",
+        "descripcion": "FINAL EXAM",
         "nota": 0,
         "flgnot": 1,
         "fecha_registro_acta": "2026-12-11"
@@ -98,21 +98,21 @@
     "data": [
       {
         "camnot": 1,
-        "descripcion": "LABORATORIO 1",
+        "descripcion": "LAB 1",
         "nota": 11,
         "flgnot": 0,
         "fecha_registro_acta": "2026-09-15"
       },
       {
         "camnot": 13,
-        "descripcion": "EXAMEN PARCIAL",
+        "descripcion": "MIDTERM EXAM",
         "nota": 8,
         "flgnot": 0,
         "fecha_registro_acta": "2026-10-21"
       },
       {
         "camnot": 14,
-        "descripcion": "EXAMEN FINAL",
+        "descripcion": "FINAL EXAM",
         "nota": 10,
         "flgnot": 0,
         "fecha_registro_acta": "2026-12-12"
